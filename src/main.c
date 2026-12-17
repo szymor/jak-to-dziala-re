@@ -94,7 +94,7 @@ static void SDLCALL dialog_done(void *userdata, const char *const *files, int fi
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv)
 {
-    SDL_SetAppMetadata("Jak to działa?", "0.6", "org.twtw.port");
+    SDL_SetAppMetadata("Jak to działa?", TWTW_VERSION, "org.twtw.port");
     int viewer = 0, page = -1, fullscreen = -1, integer = -1;
     const char *data = NULL, *name = NULL;
     for (int i = 1; i < argc; i++) {

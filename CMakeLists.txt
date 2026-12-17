@@ -59,6 +59,7 @@ target_link_libraries(twtw_core PUBLIC SDL3::SDL3)
 add_executable(twtw src/main.c src/viewer.c src/platform/screen.c src/platform/settings.c src/engine/ani_player.c src/engine/game.c src/ui/font.c)
 target_link_libraries(twtw PRIVATE SDL3_ttf::SDL3_ttf)
 target_link_libraries(twtw PRIVATE twtw_core)
+target_compile_definitions(twtw PRIVATE TWTW_VERSION="${PROJECT_VERSION}")
 set_target_properties(twtw PROPERTIES WIN32_EXECUTABLE ON)   # no console window on Windows
 if(MINGW)
   target_link_options(twtw PRIVATE -static)                 # no MinGW runtime DLLs to ship
