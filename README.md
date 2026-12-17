@@ -1,12 +1,58 @@
-# Jak to działa? — C/SDL3 port
+# Jak to działa? — port na C i SDL3
 
-A reimplementation of the player for DK's *The Way Things Work* (Polish edition *Jak to działa?*, 1996) in C17 on SDL3. The port reads **your own copy** of the original CD (the ISO image or an extracted copy). No game data is included in this repository.
+[![build](https://github.com/szymor/jak-to-dziala-re/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/szymor/jak-to-dziala-re/actions/workflows/build.yml)
 
-Status: all seven milestones of [the plan](docs/ANALYSIS_PLAN.md) are done — every section, the Index, help and Options screens play, with the original's rules taken from its code (`docs/re/TWTW_EXE.md`) and checked against the running original by a regression harness (below). The file formats and the original's behaviour are documented in [`docs/`](docs).
+Multimedialna encyklopedia *Jak to działa?* (DK, 1996; w oryginale *The Way Things Work*) uruchamiana na współczesnym Linuksie i Windowsie, bez emulatora. To napisany od nowa odtwarzacz w C17 i SDL3, który czyta dane z **Twojej własnej kopii** płyty CD.
 
-## Build
+**Repozytorium i paczki nie zawierają plików z płyty.** Potrzebny jest obraz ISO albo katalog ze skopiowaną zawartością CD.
 
-Needs CMake ≥ 3.20, a C17 compiler and SDL3.
+*English: a C17/SDL3 reimplementation of the player for the Polish edition of DK's* The Way Things Work *(1996). You need your own copy of the CD. The technical documentation in [`docs/`](docs) is in English.*
+
+![Ekran Warsztatu w porcie: półki z przyrządami, a po lewej pasek nawigacji](docs/screenshot.png)
+
+## Stan projektu
+
+Działa całość: wszystkie działy, animacje i dźwięki, Indeks, pomoc oraz Opcje. Zachowanie programu odtworzono na podstawie analizy oryginalnego kodu. 17 ekranów kontrolnych porównano z oryginałem uruchomionym pod Wine: są identyczne poza [opisanymi wyjątkami](docs/TESTING.md#regression-against-the-original).
+
+Port powstał dla polskiego wydania i tylko z nim był sprawdzany.
+
+## Szybki start
+
+1. Pobierz paczkę dla Linuksa lub Windowsa (x86_64) z [najnowszego wydania](https://github.com/szymor/jak-to-dziala-re/releases/latest) i rozpakuj ją. SDL jest już wbudowane.
+2. Uruchom `twtw.exe` (Windows) albo `bin/twtw` (Linux).
+3. Wskaż obraz ISO płyty. Program zapamięta wybór.
+
+Ścieżkę do obrazu ISO lub katalogu z zawartością płyty można też podać w wierszu poleceń:
+
+```bash
+bin/twtw "Jak To Działa.iso"
+```
+
+## Sterowanie
+
+Mysz działa tak jak w oryginale. Na ekranie Indeksu można też pisać, przewijać listę klawiszami strzałek, Page Up, Page Down, Home i End oraz zatwierdzać wybór klawiszem Enter. Port dodaje kilka skrótów:
+
+| Klawisz | Działanie |
+|---|---|
+| Backspace | Wróć |
+| Esc | zatrzymanie dźwięku lub animacji albo zamknięcie okienka |
+| F11, Alt+Enter | pełny ekran |
+
+## Opcje
+
+| Opcja | Działanie |
+|---|---|
+| `--fullscreen` / `--windowed` | pełny ekran / okno |
+| `--integer-scale` / `--smooth-scale` | skalowanie o całkowitą wielokrotność pikseli / płynne |
+| `--viewer DANE [NAZWA]` | przeglądarka bitmap i animacji, np. `--viewer "Jak To Działa.iso" AIRP0M1A` |
+
+`DANE` to obraz ISO lub katalog z zawartością płyty. Ustawienia ekranu i skalowania są zapamiętywane; na Linuksie w pliku `~/.local/share/twtw/Jak to dziala/settings.cfg`.
+
+Lista w Indeksie korzysta z czcionki Times New Roman lub zgodnej z nią, np. Liberation Serif. Jeśli program żadnej nie znajdzie, wskaż plik `.ttf` w zmiennej środowiskowej `TWTW_FONT`.
+
+## Kompilacja
+
+Potrzebne są: CMake 3.20 lub nowszy, Ninja, kompilator C17 oraz biblioteki SDL3 i SDL3_ttf.
 
 ```bash
 cmake -S . -B build -G Ninja
@@ -16,124 +62,57 @@ cmake -S . -B build -G Ninja
 cmake --build build
 ```
 
-## Run
-
 ```bash
 build/twtw "Jak To Działa.iso"
 ```
 
-`DATA` can be the `.iso` file or a directory with the extracted CD. It is remembered: later, `build/twtw` alone starts with the same data, and if no data was ever given, a file dialog asks for the CD image. Options (also remembered): `--fullscreen` / `--windowed`, `--integer-scale` (whole-pixel scaling) / `--smooth-scale`. The settings live in SDL's preferences folder (`~/.local/share/twtw/Jak to dziala/settings.cfg` on Linux).
+Jeśli nie masz SDL3 lub SDL3_ttf w systemie, dodaj do pierwszego polecenia `-DTWTW_VENDOR_SDL=ON`. CMake pobierze wtedy ich źródła i dołączy obie biblioteki statycznie. Pakiety systemowe potrzebne do zbudowania SDL na Ubuntu wymienia [build.yml](.github/workflows/build.yml).
 
-Mouse as in the original. The original has no keyboard shortcuts apart from the Index screen (typing, caret keys, Up/Down/Page Up/Page Down/Home/End, Enter); the port adds Backspace = Wróć, Esc = stop sound/animation or close the top pop-up, and F11 or Alt+Enter = fullscreen.
-
-```bash
-build/twtw --viewer "Jak To Działa.iso" AIRP0M1A
-```
-
-opens the bitmap/animation browser instead (Left/Right, Page Up/Down, Home/End, Space replay). For testing, `--page N` starts the game at object `N` of TWTW.PNG, and `SDL_LOGGING=app=debug` logs page, pop-up and media changes.
-
-## Install and packages
+### Instalacja i paczki
 
 ```bash
 cmake --install build --prefix ~/.local
 ```
 
-installs `twtw`, `twtw-tool`, the README, the license and (on Linux) a desktop entry.
-
-```bash
-cd build && cpack
-```
-
-makes an archive of the same files (`.tar.gz` on Linux, `.zip` on Windows). Built this way they need SDL3 and SDL3_ttf on the system; configure with `-DTWTW_VENDOR_SDL=ON` to build SDL3 3.4.20 and SDL3_ttf 3.2.2 from source and link them in statically, as the release packages do. Windows packages are cross-compiled with MinGW-w64:
+Paczkę (`.tar.gz` na Linuksie, `.zip` na Windowsie) tworzy `cpack` uruchomiony w katalogu `build`. Wersję dla Windowsa można skompilować na Linuksie za pomocą MinGW-w64:
 
 ```bash
 cmake -S . -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DTWTW_VENDOR_SDL=ON -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64-x86_64.cmake
 ```
 
-No game data is ever installed or packaged.
-
-GitHub Actions (`.github/workflows/build.yml`) builds the Linux and Windows packages for every push and pull request. Each push to `master` replaces the release tagged `latest` with that commit's packages.
-
-## Checks
-
 ```bash
-build/twtw-tool check-vfs "Jak To Działa.iso" work/cd
+cmake --build build-win
 ```
 
-compares the built-in ISO 9660 reader with an extracted copy (all 2534 files must match).
+GitHub Actions buduje obie paczki po każdym pushu do `master` i dla każdego pull requesta. Wydanie `latest` zawsze odpowiada ostatniej udanej kompilacji gałęzi `master`.
 
-```bash
-build/twtw-tool dump-dibs "Jak To Działa.iso" work/dibdump
-```
+## Dla programistów
 
-```bash
-python3 -I tools/check_dibs.py work/cd work/dibdump
-```
-
-decode all 1703 bitmaps with the port's decoder and compare pixels and palettes with Pillow.
-
-```bash
-build/twtw-tool dkmm-dump "Jak To Działa.iso" > work/dk_c.txt
-```
-
-```bash
-python3 -I tools/dkmm.py canonical work/cd/DKCODE/TWTW.PNG > work/dk_py.txt
-```
-
-The two page-file dumps (strings, templates, index, all 1668 objects) must be identical: `cmp work/dk_c.txt work/dk_py.txt`.
-
-```bash
-build/twtw-tool ani-hash "Jak To Działa.iso" | sort > work/ani_c.txt
-```
-
-```bash
-python3 -I tools/ani.py hash work/cd | sort > work/ani_py.txt
-```
-
-Frame and audio hashes of all 495 animations must be identical (the two damaged `QLVR` files fail in both).
-
-```bash
-build/twtw-tool res-dump "Jak To Działa.iso" work/res_c
-```
-
-writes the EXE's 41 UI bitmaps (byte-identical to `tools/ne_resources.py` output) and the hand cursor.
-
-`build/twtw-tool selftest "Jak To Działa.iso"` checks every reference in the page data and opens every page and pop-up through the engine.
-
-`tools/port.sh` drives the game headless (Xvfb, dummy audio) for screen tests: `start [--page N]`, `click X Y`, `shot FILE.png`, `stop`.
-
-### Regression against the original
-
-`tools/regress.py` plays a fixed list of screens (`python3 -I tools/regress.py list`) in the original program under Wine (`tools/orig.sh`, set up once with `tools/wine-setup.sh`) and in the port, and compares the pictures. It needs the extracted CD in `work/cd` and Xvfb, xdotool, ImageMagick, Wine.
-
-```bash
-python3 -I tools/regress.py capture-orig
-```
-
-captures the references once (a few minutes: every screen starts from a fresh launch and goes through the title).
-
-```bash
-python3 -I tools/regress.py run
-```
-
-captures the port and compares; the exit status is non-zero if any screen differs. Masked out are only the places where Wine itself differs from Windows: the system colours in pop-up title strips (Wine's caption and window-frame colours) and the white squares Wine paints in pop-up shadows, plus per-screen masks for the blinking A–Z lamp and font-rendered Index text. Results go to `work/regress/` (`report.txt`, and `diff/NAME.png` with differences in magenta, masks in blue). The shots are derived from the game's pictures, so they are never committed.
-
-## Layout
-
-| Path | Content |
+| Ścieżka | Zawartość |
 |---|---|
-| `src/vfs/` | read-only file system over the ISO (own ISO 9660 reader) or a directory |
-| `src/formats/` | file format readers: DIB (RLE8, 1/4/8-bit), ANI, TWTW.PNG (DKMM), NE resources of TWTW.EXE |
-| `src/platform/` | the 640×480 indexed screen buffer (shown: the original's 638×459 working area), its SDL texture, the settings file |
-| `src/engine/` | the game engine (`game.c`: pages, pop-ups, actions, media, nav, widgets) and the ANI player |
-| `src/ui/`, `src/text/`, `src/util/` | the Index font (SDL3_ttf), CP1250 → UTF-8, big-endian readers |
-| `src/main.c`, `src/viewer.c` | the SDL3 application: game mode and viewer mode |
-| `src/tool.c` | `twtw-tool`, headless checks and dumps |
-| `tools/` | Python reference readers and analysis scripts |
-| `docs/` | analysis, format specs, reverse-engineering notes |
+| `src/main.c`, `src/viewer.c` | aplikacja SDL3: odtwarzacz i przeglądarka zasobów |
+| `src/engine/` | silnik: strony, okienka, akcje, multimedia, nawigacja, animacje |
+| `src/formats/` | czytniki formatów: DIB, ANI, DKMM (`TWTW.PNG`), zasoby `TWTW.EXE` |
+| `src/vfs/` | odczyt danych z obrazu ISO 9660 lub katalogu |
+| `src/platform/` | bufor ekranu i plik ustawień |
+| `src/ui/`, `src/text/`, `src/util/` | czcionka Indeksu, konwersja CP1250 → UTF-8, odczyt liczb big-endian |
+| `src/tool.c` | `twtw-tool`: testy i zrzuty danych bez okna |
+| `tools/` | czytniki wzorcowe i skrypty analityczne, głównie w Pythonie |
+| `docs/` | analiza i dokumentacja |
 
-## License
+`TWTW.PNG` nie jest obrazkiem, tylko skompilowanym plikiem stron programu.
 
-The port's code, tools and documentation are free software: you can redistribute them and/or modify them under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
+Dokumentacja (po angielsku):
 
-The license covers this repository only. *Jak to działa?* / *The Way Things Work* and its content (pictures, animations, sounds, texts and the original program) belong to their copyright holders and are not part of this project; the player needs your own copy of the CD.
+- [analiza i plan portu](docs/ANALYSIS_PLAN.md)
+- formaty plików: [strony (DKMM)](docs/formats/dkmm.md), [animacje (ANI)](docs/formats/ani.md), [zasoby EXE](docs/formats/exe_resources.md)
+- [analiza oryginalnego programu](docs/re/TWTW_EXE.md)
+- [testy i porównanie z oryginałem](docs/TESTING.md)
+
+Przy diagnozowaniu błędów przydają się `--page N` (start od obiektu `N` z `TWTW.PNG`) i zmienna `SDL_LOGGING=app=debug` (dziennik zmian stron, okienek i multimediów).
+
+## Licencja
+
+Kod, narzędzia i dokumentacja portu są wolnym oprogramowaniem na licencji GNU GPL w wersji 3 lub (według uznania) dowolnej późniejszej. Pełny tekst: [LICENSE](LICENSE).
+
+Licencja obejmuje wyłącznie to repozytorium. *Jak to działa?* / *The Way Things Work* oraz zawartość płyty (obrazy, animacje, dźwięki, teksty i oryginalny program) należą do właścicieli praw autorskich i nie są częścią projektu. Dotyczy to także grafiki widocznej na zrzucie ekranu powyżej, który służy wyłącznie do pokazania działania portu i nie jest objęty licencją GPL.
